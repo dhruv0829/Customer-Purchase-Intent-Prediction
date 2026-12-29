@@ -1,0 +1,20 @@
+with_pagevalues
+              precision    recall  f1-score   support
+
+ No purchase     0.9777    0.9318    0.9542      2023
+    Purchase     0.7076    0.8859    0.7868       377
+
+    accuracy                         0.9246      2400
+   macro avg     0.8427    0.9089    0.8705      2400
+weighted avg     0.9353    0.9246    0.9279      2400
+
+
+without_pagevalues
+              precision    recall  f1-score   support
+
+ No purchase     0.9233    0.8922    0.9075      2023
+    Purchase     0.5101    0.6021    0.5523       377
+
+    accuracy                         0.8467      2400
+   macro avg     0.7167    0.7472    0.7299      2400
+weighted avg     0.8584    0.8467    0.8517      2400

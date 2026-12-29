@@ -1,0 +1,32 @@
+[
+  {
+    "variant": "with_pagevalues",
+    "model": "CatBoost",
+    "threshold": 0.6523794391279394,
+    "accuracy": 0.9245833333333333,
+    "purchase_precision": 0.7076271186440678,
+    "purchase_recall": 0.8859416445623343,
+    "purchase_f1": 0.7868080094228505,
+    "pr_auc": 0.862772768409588,
+    "roc_auc": 0.9717741988354087,
+    "tn": 1885,
+    "fp": 138,
+    "fn": 43,
+    "tp": 334
+  },
+  {
+    "variant": "without_pagevalues",
+    "model": "CatBoost",
+    "threshold": 0.6377105553787424,
+    "accuracy": 0.8466666666666667,
+    "purchase_precision": 0.5101123595505618,
+    "purchase_recall": 0.6021220159151194,
+    "purchase_f1": 0.5523114355231143,
+    "pr_auc": 0.5557904232216163,
+    "roc_auc": 0.8459807702141553,
+    "tn": 1805,
+    "fp": 218,
+    "fn": 150,
+    "tp": 227
+  }
+]
