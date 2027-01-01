@@ -13,9 +13,9 @@ Each interface calls only its matching saved model. The app does not retrain mod
 backend/       FastAPI routes, request schemas, inference, SHAP/LIME
 frontend/      One Streamlit app with both scoring interfaces and analytics
 ml/            Validated data loading, feature engineering, six-model training
-notebooks/     EDA notebook with figures and takeaways
+notebooks/     EDA, feature selection, modeling, and XAI notebooks
 data/          Session dataset and data dictionary
-models/        The two saved model artifacts
+models/        The two app artifacts plus separately versioned experiment models
 reports/       Supplied holdout records, new experiment results, completion report
 docs/          Architecture, workflow, deployment notes, and model card
 tests/         Schema, inference, and API route tests
@@ -43,6 +43,10 @@ uv run uvicorn backend.main:app --reload
 
 Frontend: `http://localhost:8501`. API docs: `http://localhost:8000/docs`. Health: `http://localhost:8000/health`.
 
+Set `API_BASE_URL` in the frontend environment to send predictions and explanations to FastAPI. Without it, Streamlit uses the local saved models. Docker Compose sets it to the API service address automatically.
+
+For Render, deploy `backend/Dockerfile` and `frontend/Dockerfile` as separate web services with the repository root as the build context. Set `API_BASE_URL` on the frontend service to the backend's HTTPS URL. See [deployment notes](docs/deployment.md).
+
 ## EDA and reproducible model comparison
 
 Run the EDA notebook with `uv run jupyter notebook notebooks/01_eda.ipynb`. It uses the validated loader, checks balance and data quality, shows buyer/non-buyer behavior, month and special-day patterns, visitor cohorts, and numeric correlations, with a takeaway after each figure.
@@ -60,6 +64,12 @@ uv run python -m ml.train --tune
 ```
 
 The workflow fits preprocessing within stratified CV folds, selects thresholds from development probabilities, evaluates on a held-out split, and writes timestamped model artifacts, comparison metrics, predictions, and two feature-importance views. It never overwrites the supplied app artifacts. When MLflow is installed and reachable, it logs all runs and registers the best model.
+
+Open the local MLflow run history with:
+
+```powershell
+uv run mlflow ui --host 127.0.0.1 --port 5000
+```
 
 ## API
 

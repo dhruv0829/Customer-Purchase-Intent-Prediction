@@ -14,8 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from backend.explainability import explain_local, global_importance  # noqa: E402
-from backend.inference import load_artifact, score_session  # noqa: E402
+from frontend.api_client import global_features, lime_explanation, score_with_shap  # noqa: E402
 
 st.set_page_config(page_title="Purchase Intent", page_icon="🛍️", layout="wide")
 st.markdown(
@@ -32,11 +31,6 @@ background: linear-gradient(120deg,#13263d,#287386); margin-bottom: 1rem;}
 """,
     unsafe_allow_html=True,
 )
-
-
-@st.cache_resource
-def model(mode: str):
-    return load_artifact(mode)
 
 
 @st.cache_data
@@ -117,8 +111,12 @@ def session_form(mode: str) -> dict | None:
 
 
 def show_prediction(mode: str, row: dict) -> None:
-    model(mode)  # Streamlit resource cache keeps the selected model warm across reruns.
-    result = score_session(mode, row)
+    try:
+        with st.spinner("Scoring the session and calculating SHAP values…"):
+            result, shap_result = score_with_shap(mode, row)
+    except RuntimeError as exc:
+        st.error(str(exc))
+        return
     st.subheader("Prediction")
     a, b, c = st.columns(3)
     a.metric("Estimated purchase probability", f"{result['purchase_probability']:.1%}")
@@ -132,8 +130,6 @@ def show_prediction(mode: str, row: dict) -> None:
     st.caption(
         f"Likelihood description: {result['likelihood_band']}. This is not a calibrated confidence estimate."
     )
-    with st.spinner("Calculating SHAP values for this session…"):
-        shap_result = explain_local(mode, row, "shap")
     st.markdown("**SHAP local explanation**")
     if shap_result["status"] == "ok":
         contribution_frame = pd.DataFrame(shap_result["contributions"])
@@ -161,8 +157,12 @@ def show_prediction(mode: str, row: dict) -> None:
     else:
         st.warning(f"SHAP explanation unavailable: {shap_result['status']}")
     with st.expander("Independent LIME explanation"):
-        with st.spinner("Calculating local LIME explanation…"):
-            lime_result = explain_local(mode, row, "lime")
+        try:
+            with st.spinner("Calculating local LIME explanation…"):
+                lime_result = lime_explanation(mode, row)
+        except RuntimeError as exc:
+            st.warning(str(exc))
+            return
         if lime_result["status"] == "ok":
             st.dataframe(
                 pd.DataFrame(lime_result["contributions"]),
@@ -315,8 +315,12 @@ elif nav == "Explainability":
         "Model variant", ["Real-time (without PageValues)", "Full-session (with PageValues)"]
     )
     mode = "realtime" if mode_label.startswith("Real") else "full_session"
-    with st.spinner("Summarizing SHAP values on a fixed sample…"):
-        result = global_importance(mode)
+    try:
+        with st.spinner("Summarizing SHAP values on a fixed sample…"):
+            result = global_features(mode)
+    except RuntimeError as exc:
+        st.error(str(exc))
+        st.stop()
     if result["status"] == "ok":
         frame = pd.DataFrame(result["items"])
         st.plotly_chart(
@@ -340,7 +344,7 @@ elif nav == "System metrics":
     st.dataframe(pd.DataFrame(metrics()), hide_index=True, use_container_width=True)
     st.markdown("**Runtime design**")
     st.write(
-        "The application loads existing artifacts only. It does not retrain at startup or during prediction. The API loads both artifacts once at startup; the Streamlit frontend caches model resources."
+        "The application loads existing artifacts only. It does not retrain at startup or during prediction. When API_BASE_URL is configured, the frontend sends predictions and explanations to the API."
     )
     st.write(
         "Likelihood bands are descriptive probability ranges, not calibration or confidence claims. No personal identifiers are collected by the demo."

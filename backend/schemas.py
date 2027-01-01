@@ -40,6 +40,12 @@ class Contribution(BaseModel):
     contribution: float
 
 
+class LocalExplanationResponse(BaseModel):
+    method: str
+    status: str
+    contributions: list[Contribution]
+
+
 class PredictionResponse(BaseModel):
     model_variant: Literal["with_pagevalues", "without_pagevalues"]
     purchase_probability: float

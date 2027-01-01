@@ -2,12 +2,18 @@
 
 import logging
 from contextlib import asynccontextmanager
+from typing import Literal
 
 from fastapi import FastAPI
 
-from backend.explainability import explain_local
+from backend.explainability import explain_local, global_importance
 from backend.inference import load_artifact, score_session
-from backend.schemas import FullSessionRequest, PredictionResponse, RealtimeRequest
+from backend.schemas import (
+    FullSessionRequest,
+    LocalExplanationResponse,
+    PredictionResponse,
+    RealtimeRequest,
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger("purchase_intent")
@@ -51,3 +57,18 @@ def predict_realtime(payload: RealtimeRequest) -> PredictionResponse:
 @app.post("/predict/full-session", response_model=PredictionResponse)
 def predict_full_session(payload: FullSessionRequest) -> PredictionResponse:
     return _predict("full_session", payload.model_dump())
+
+
+@app.post("/explain/lime/realtime", response_model=LocalExplanationResponse)
+def explain_realtime_lime(payload: RealtimeRequest) -> dict:
+    return explain_local("realtime", payload.model_dump(), "lime")
+
+
+@app.post("/explain/lime/full-session", response_model=LocalExplanationResponse)
+def explain_full_session_lime(payload: FullSessionRequest) -> dict:
+    return explain_local("full_session", payload.model_dump(), "lime")
+
+
+@app.get("/explain/global/{mode}")
+def explain_global(mode: Literal["realtime", "full_session"]) -> dict:
+    return global_importance(mode)
